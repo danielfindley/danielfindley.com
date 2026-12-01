@@ -3,23 +3,263 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FPL Points Distribution</title>
+<title>GW13 FPL Projections</title>
 <script src="https://d3js.org/d3.v7.min.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.tabbar{position:sticky;top:0;z-index:50;background:#0d1117;border-bottom:1px solid #30363d}
+.tabbar-inner{max-width:1100px;margin:0 auto;padding:0 12px;display:flex;align-items:center;gap:20px}
+.brand{font-size:14px;font-weight:700;color:#e6edf3;white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:#8b949e;
+  font:inherit;font-size:13px;font-weight:500;padding:14px 12px 12px;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#e6edf3}
+.tab.active{color:#e6edf3;border-bottom-color:#f78166;font-weight:600}
+.tab .short{display:none}
+.panel[hidden]{display:none}
+.static-panel{max-width:680px;margin:0 auto;padding:8px 12px 40px}
+.static-panel table{table-layout:fixed}
+.static-panel th,.static-panel td{min-width:0;overflow-wrap:anywhere}
+.perf-grid{max-width:1240px;margin:0 auto;padding:8px 12px 40px;display:grid;grid-template-columns:1fr;gap:0 24px}
+@media (min-width:1100px){.perf-grid{grid-template-columns:1fr 1fr;align-items:start}}
+.perf-grid > *{min-width:0}
+.empty{color:#8b949e;text-align:center;margin:40px 0;font-size:13px}
+@media (max-width:768px){
+  .brand{display:none}
+  .tabbar-inner{padding:0 4px;gap:0}
+  .tab{padding:13px 10px 11px}
+  .tab .long{display:none}.tab .short{display:inline}
+}
+/* Free Hit pitch */
+.fh-wrap{max-width:760px;margin:0 auto;padding:20px 12px 40px}
+.fh-title{text-align:center;font-size:20px;font-weight:700;color:#e6edf3;margin-bottom:12px}
+.fh-stats{display:flex;justify-content:center;gap:10px;margin-bottom:16px}
+.fh-stats > div{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:8px 16px;
+  text-align:center;font-size:11px;color:#8b949e;min-width:96px}
+.fh-stats span{display:block;font-size:18px;font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums}
+.fh-stats > div:first-child span{color:#f0883e}
+.fh-pitch{position:relative;border-radius:12px;overflow:hidden;padding:18px 6px 22px;
+  display:flex;flex-direction:column;gap:18px;border:1px solid #30363d;
+  background:repeating-linear-gradient(180deg,#1a5c34 0 44px,#1d6639 44px 88px)}
+.fh-lines{position:absolute;inset:0;pointer-events:none}
+.fh-lines i{position:absolute;border:2px solid rgba(255,255,255,.16)}
+.fh-box{left:28%;right:28%;top:-2px;height:17%;border-top:0 !important}
+.fh-half{left:-2px;right:-2px;bottom:-2px;height:0;border-width:2px 0 0 !important}
+.fh-circle{left:50%;bottom:-60px;width:120px;height:120px;margin-left:-60px;border-radius:50%}
+.fh-row{position:relative;display:flex;justify-content:center;gap:8px}
+.fh-p{width:92px;min-width:0;text-align:center;flex:0 1 92px}
+.fh-shirt{position:relative;width:52px;height:52px;margin:0 auto 2px}
+.fh-kit{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.fh-badge{position:absolute;top:2px;right:-4px;width:19px;height:19px;border-radius:50%;
+  background:#0d1117;color:#fff;font-size:11px;font-weight:800;line-height:19px;border:1.5px solid #fff}
+.fh-vice{background:#30363d}
+.fh-order{position:absolute;top:2px;left:-4px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;
+  background:#30363d;color:#c9d1d9;font-size:10px;font-weight:700;line-height:19px}
+.fh-name{background:#f0f6fc;color:#0d1117;font-size:12px;font-weight:700;padding:3px 4px;
+  border-radius:4px 4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh-fix{background:#21262d;color:#c9d1d9;font-size:10px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fh-pts{background:#161b22;color:#f0883e;font-size:13px;font-weight:700;padding:2px 4px 3px;
+  border-radius:0 0 4px 4px;font-variant-numeric:tabular-nums}
+.fh-bench-label{text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;
+  text-transform:uppercase;color:#8b949e;margin:16px 0 8px}
+.fh-bench{display:flex;justify-content:center;gap:8px;background:#161b22;border:1px solid #30363d;
+  border-radius:12px;padding:14px 6px}
+.fh-note{font-size:11px;line-height:1.55;color:#8b949e;text-align:center;max-width:560px;margin:14px auto 0}
+@media (max-width:560px){
+  .fh-wrap{padding:14px 6px 32px}
+  .fh-pitch{padding:14px 2px 18px;gap:14px}
+  .fh-row,.fh-bench{gap:3px}
+  .fh-p{flex-basis:66px;width:66px}
+  .fh-shirt{width:40px;height:40px}
+  .fh-name{font-size:10px;padding:2px 2px}
+  .fh-fix{font-size:9px;padding:1px 2px}
+  .fh-pts{font-size:11px}
+  .fh-stats > div{min-width:0;padding:6px 10px}
+  .fh-stats span{font-size:15px}
+}
 </style>
 </head>
 <body>
+<div class="tabbar">
+  <div class="tabbar-inner">
+    <div class="brand">GW13 FPL Projections</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="players" role="tab"><span class="long">Player Projections</span><span class="short">Players</span></button>
+      <button class="tab" data-tab="teams" role="tab">Teams</button>
+      <button class="tab" data-tab="free-hit" role="tab">FH Squad</button>
+      <button class="tab" data-tab="performance" role="tab"><span class="long">Model Performance</span><span class="short">Performance</span></button>
+    </nav>
+  </div>
+</div>
+<main>
+<section class="panel" id="tab-players"></section>
+<section class="panel" id="tab-teams" hidden><div class="static-panel">
+<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
+  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">GW13 Fixture Forecasts</h3>
+  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px;line-height:1.4">Expected score uses each team&rsquo;s mean model goals. CS is the team probability before player-minute risk.</p>
+  <div style="background:#1a1a2e;border-radius:8px;overflow:hidden">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Coventry City</div><div style="font-size:10px;color:#8b949e">CS 27%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.70 &ndash; 1.30</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ipswich Town</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chelsea</div><div style="font-size:10px;color:#8b949e">CS 30%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.95 &ndash; 1.21</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Crystal Palace</div><div style="font-size:10px;color:#8b949e">CS 14%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hull City</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.16 &ndash; 1.40</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nottingham Forest</div><div style="font-size:10px;color:#8b949e">CS 31%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Liverpool</div><div style="font-size:10px;color:#8b949e">CS 38%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.80 &ndash; 0.98</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sunderland</div><div style="font-size:10px;color:#8b949e">CS 17%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester City</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.88 &ndash; 1.04</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Leeds United</div><div style="font-size:10px;color:#8b949e">CS 15%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bournemouth</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.55 &ndash; 1.37</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brighton and Hove Albion</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Newcastle United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.53 &ndash; 1.51</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brentford</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.04 &ndash; 1.58</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Arsenal</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Aston Villa</div><div style="font-size:10px;color:#8b949e">CS 32%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.62 &ndash; 1.14</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Everton</div><div style="font-size:10px;color:#8b949e">CS 20%</div></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
+  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tottenham Hotspur</div><div style="font-size:10px;color:#8b949e">CS 37%</div></div>
+  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.69 &ndash; 0.99</div>
+  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fulham</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
+</div></div>
+</div></div></section>
+<section class="panel" id="tab-free-hit" hidden>
+<div class="fh-wrap">
+  <h2 class="fh-title">GW13 Free Hit Squad</h2>
+  <div class="fh-stats">
+    <div><span>57.2</span>Projected pts</div>
+    <div><span>3-5-2</span>Formation</div>
+    <div><span>&pound;100.0m</span>Squad cost</div>
+  </div>
+  <div class="fh-pitch">
+    <div class="fh-lines"><i class="fh-box"></i><i class="fh-half"></i><i class="fh-circle"></i></div>
+    <div class="fh-row"><div class="fh-p" title="Spurs &middot; £4.5m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-TOT-1"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-TOT-1)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#c6f432"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#132257"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#132257" stroke-width="1.6"/></svg></div><div class="fh-name">Kinsky</div><div class="fh-fix">FUL (H)</div><div class="fh-pts">3.6</div></div></div><div class="fh-row"><div class="fh-p" title="Spurs &middot; £5.3m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-TOT-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-TOT-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#ffffff"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#132257"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#132257" stroke-width="1.6"/></svg></div><div class="fh-name">Van Hecke</div><div class="fh-fix">FUL (H)</div><div class="fh-pts">4.5</div></div><div class="fh-p" title="Liverpool &middot; £6.4m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-LIV-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-LIV-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#c8102e"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#c8102e"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#c8102e" stroke-width="1.6"/></svg></div><div class="fh-name">Virgil</div><div class="fh-fix">SUN (H)</div><div class="fh-pts">4.5</div></div><div class="fh-p" title="Liverpool &middot; £5.2m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-LIV-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-LIV-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#c8102e"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#c8102e"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#c8102e" stroke-width="1.6"/></svg></div><div class="fh-name">Jacquet</div><div class="fh-fix">SUN (H)</div><div class="fh-pts">4.3</div></div></div><div class="fh-row"><div class="fh-p" title="Chelsea &middot; £9.7m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-CHE-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-CHE-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#034694"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg><span class="fh-badge fh-vice">V</span></div><div class="fh-name">Palmer</div><div class="fh-fix">CRY (H)</div><div class="fh-pts">5.5</div></div><div class="fh-p" title="Chelsea &middot; £8.2m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-CHE-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-CHE-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#034694"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg></div><div class="fh-name">Rogers</div><div class="fh-fix">CRY (H)</div><div class="fh-pts">5.2</div></div><div class="fh-p" title="Liverpool &middot; £7.7m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-LIV-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-LIV-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#c8102e"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#c8102e"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#c8102e" stroke-width="1.6"/></svg></div><div class="fh-name">Wirtz</div><div class="fh-fix">SUN (H)</div><div class="fh-pts">4.9</div></div><div class="fh-p" title="Newcastle &middot; £6.1m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-NEW-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-NEW-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#111111"/><rect x="14" y="4" width="3" height="32" fill="#ffffff"/><rect x="20" y="4" width="3" height="32" fill="#ffffff"/><rect x="26" y="4" width="3" height="32" fill="#ffffff"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#111111"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg></div><div class="fh-name">Barnes</div><div class="fh-fix">MUN (H)</div><div class="fh-pts">4.7</div></div><div class="fh-p" title="Chelsea &middot; £6.6m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-CHE-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-CHE-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#034694"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg></div><div class="fh-name">Neto</div><div class="fh-fix">CRY (H)</div><div class="fh-pts">4.7</div></div></div><div class="fh-row"><div class="fh-p" title="Man City &middot; £15.7m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-MCI-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-MCI-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#6cabdd"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg><span class="fh-badge">C</span></div><div class="fh-name">Haaland</div><div class="fh-fix">LEE (H)</div><div class="fh-pts">11.1</div></div><div class="fh-p" title="Bournemouth &middot; £6.7m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-BOU-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-BOU-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#da291c"/><rect x="14" y="4" width="3" height="32" fill="#111111"/><rect x="20" y="4" width="3" height="32" fill="#111111"/><rect x="26" y="4" width="3" height="32" fill="#111111"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#da291c"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#111111" stroke-width="1.6"/></svg></div><div class="fh-name">Evanilson</div><div class="fh-fix">BHA (H)</div><div class="fh-pts">4.3</div></div></div>
+  </div>
+  <div class="fh-bench-label">Bench</div>
+  <div class="fh-bench"><div class="fh-p" title="Coventry City &middot; £4.5m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-COV-1"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-COV-1)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#c6f432"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg><span class="fh-order">GK</span></div><div class="fh-name">Rushworth</div><div class="fh-fix">IPS (H)</div><div class="fh-pts">3.4</div></div><div class="fh-p" title="Aston Villa &middot; £4.4m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-AVL-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-AVL-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#670e36"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#95bfe5"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#95bfe5" stroke-width="1.6"/></svg><span class="fh-order">1</span></div><div class="fh-name">Maatsen</div><div class="fh-fix">EVE (H)</div><div class="fh-pts">4.0</div></div><div class="fh-p" title="Coventry City &middot; £4.0m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-COV-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-COV-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#5cb8e6"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg><span class="fh-order">2</span></div><div class="fh-name">Mfuni</div><div class="fh-fix">IPS (H)</div><div class="fh-pts">3.8</div></div><div class="fh-p" title="Coventry City &middot; £5.0m"><div class="fh-shirt"><svg class="fh-kit" viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="fh-clip-COV-0"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z"/></clipPath></defs><g clip-path="url(#fh-clip-COV-0)"><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="#5cb8e6"/><path d="M13 4 L4 9 L7.5 17 L11 15.5 Z M27 4 L36 9 L32.5 17 L29 15.5 Z" fill="#ffffff"/></g><path d="M13 4 L4 9 L7.5 17 L11 15.5 L11 36 L29 36 L29 15.5 L32.5 17 L36 9 L27 4 Q20 9 13 4 Z" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="1"/><path d="M15 5 Q20 10 25 5" fill="none" stroke="#ffffff" stroke-width="1.6"/></svg><span class="fh-order">3</span></div><div class="fh-name">Cherif</div><div class="fh-fix">IPS (H)</div><div class="fh-pts">3.2</div></div></div>
+  <p class="fh-note">The squad fplbench builds from our published projections: best 15 under
+  &pound;100.0m, max three per club, captain doubled (shown doubled above). Vice, backup keeper and bench
+  are weighted by how often they actually score. Points include the chance a player doesn&rsquo;t appear.</p>
+</div></section>
+<section class="panel" id="tab-performance" hidden><div class="perf-grid"><div>
+<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
+  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">
+    GW12 Top 10 &mdash; Predicted vs Actual</h3>
+  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px">
+    Last week&rsquo;s highest projected players and what they returned</p>
+  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
+    <colgroup><col style="width:50%"><col style="width:13%"><col style="width:15%"><col style="width:22%"></colgroup>
+    <thead><tr style="background:#16213e;color:#7fdbca">
+      <th style="padding:8px 12px;text-align:left">Player</th>
+      <th style="padding:8px;text-align:right">Min</th>
+      <th style="padding:8px;text-align:right">Pred</th>
+      <th style="padding:8px;text-align:right">Actual<br><span style="font-size:9px;font-weight:400">(+/-)</span></th>
+    </tr></thead>
+    <tbody><tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Maxim De Cuyper<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.2</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-3.2</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Mohamed Belloumi<br><span style="color:#777;font-size:10px;margin-left:14px">Hull City</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">83</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">3</span><br><span style="color:#f85149;font-size:10px">-2.1</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Jayden Bogle<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">5</span><br><span style="color:#f85149;font-size:10px">-0.1</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Bruno Fernandes<br><span style="color:#777;font-size:10px;margin-left:14px">Manchester United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">4</span><br><span style="color:#f85149;font-size:10px">-0.9</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>James Justin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.1</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d29922;margin-right:7px"></span>Dominic Calvert-Lewin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">76</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">7</span><br><span style="color:#3fb950;font-size:10px">+2.2</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Pascal Groß<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-2.8</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Morgan Gibbs-White<br><span style="color:#777;font-size:10px;margin-left:14px">Nottingham Forest</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.7</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">13</span><br><span style="color:#3fb950;font-size:10px">+8.3</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Julio Enciso<br><span style="color:#777;font-size:10px;margin-left:14px">Ipswich Town</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.4</span></td></tr>
+<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Tarik Muharemović<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">8</span><br><span style="color:#3fb950;font-size:10px">+3.4</span></td></tr>
+</tbody>
+    <tfoot><tr style="background:#16213e;color:#7fdbca;font-weight:600"><td style="padding:7px 12px" colspan="2">Mean</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">4.9</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">5.6</td></tr></tfoot>
+  </table>
+  <p style="color:#ccc;text-align:center;margin:10px 0 0;font-size:12px">MAE, all predicted players with 1+ min: <span style="color:#7fdbca;font-weight:600">GW12 2.00</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.03</span> <span style="color:#777">(GW1&ndash;12)</span></p><p style="color:#777;text-align:center;margin:2px 0 0;font-size:10px">Graded on the projections published before each deadline, bonus included (307 players)</p><p style="color:#ccc;text-align:center;margin:8px 0 0;font-size:12px">fplbench-style MAE, players owned by 1%+ incl. non-starters: <span style="color:#7fdbca;font-weight:600">GW12 2.03</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.19</span></p>
+</div></div><div><div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
+
+<div style="margin:18px 0 0;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px">
+  <h3 style="color:#e0e0e0;text-align:center;margin:0 0 8px;font-size:14px;font-weight:600">Evaluation &amp; Training Samples</h3>
+  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0 0 7px"><strong>Held-out evaluation:</strong> fit on 67,277 player-match appearances (4,600 team-sides), 2020/2021 GW1 through 2026/2027 GW2. Scored on 3,085 players who appeared in 2026/2027 GW3-GW12 (200 team-sides). The holdout outcomes were never available to the evaluation fit.</p>
+  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0"><strong>Final 2026/2027 GW13 forecast:</strong> refit on all 70,362 appearances (4,800 team-sides), 2020/2021 GW1 through 2026/2027 GW12. Predictions cover 453 current players across 10 fixtures.</p>
+</div>
+
+<div style="margin:18px 0 0">
+  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Sub-Models (Holdout Test Set)</h3>
+
+  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
+    <colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>
+    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px;text-align:left">Model</th><th style="padding:8px;text-align:left">Test metric</th><th style="padding:8px;text-align:right;white-space:nowrap">Train &rarr; test</th></tr></thead>
+    <tbody><tr><td style="padding:6px 8px">Minutes</td><td style="padding:6px 8px">Huber Loss<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">121.1320</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">played apps</span></td></tr>
+<tr><td style="padding:6px 8px">Goals</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3600</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
+<tr><td style="padding:6px 8px">Assists</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3741</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
+<tr><td style="padding:6px 8px">DefCon</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">2.2514</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">49,939 &rarr; 2,521</span><br><span style="color:#666;font-size:10px">DEF/MID apps</span></td></tr>
+<tr><td style="padding:6px 8px">Saves</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.4213</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,651 &rarr; 202</span><br><span style="color:#666;font-size:10px">goalkeeper apps</span></td></tr>
+<tr><td style="padding:6px 8px">Clean Sheet</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.2116</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,600 &rarr; 200</span><br><span style="color:#666;font-size:10px">team-sides</span></td></tr>
+<tr><td style="padding:6px 8px">Bonus</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3460</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
+</tbody>
+  </table>
+</div>
+
+<div style="margin:18px 0 0">
+  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Overall FPL Points (Holdout Test Set)</h3>
+<p style="color:#777;text-align:center;margin:-4px 0 9px;font-size:11px;line-height:1.4">Same 3,085 played-player rows from 2026/2027 GW3-GW12</p>
+  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
+    <colgroup><col style="width:72%"><col style="width:28%"></colgroup>
+    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px 12px;text-align:left">Metric</th><th style="padding:8px 12px;text-align:right">Test</th></tr></thead>
+    <tbody><tr><td style="padding:6px 12px">MAE (inc-bonus)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.9277</td></tr>
+<tr><td style="padding:6px 12px">Poisson Deviance</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.8207</td></tr>
+<tr><td style="padding:6px 12px">Spearman ρ (rank corr)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">0.4363</td></tr>
+</tbody>
+  </table>
+</div>
+
+<div style="margin:24px 0 0">
+  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:8px;font-size:14px;font-weight:600">Points Calibration: Predicted vs Actual by Bucket</h3>
+  <div style="background:#1a1a2e;border-radius:8px;padding:12px">
+    <svg viewBox="0 0 580 280" style="width:100%;height:auto;display:block" preserveAspectRatio="xMidYMid meet">
+      <line x1="180.0" x2="200.0" y1="11" y2="11" stroke="#58a6ff" stroke-width="2"/><circle cx="190.0" cy="11" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><text x="206.0" y="15" font-size="11" fill="#c9d1d9">Predicted (mean)</text><line x1="312.0" x2="332.0" y1="11" y2="11" stroke="#3fb950" stroke-width="2"/><circle cx="322.0" cy="11" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><text x="338.0" y="15" font-size="11" fill="#c9d1d9">Actual (mean)</text>
+      <line x1="40" x2="566" y1="220.0" y2="220.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="224.0" text-anchor="end" font-size="10" fill="#8b949e">0.0</text><line x1="40" x2="566" y1="182.0" y2="182.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="186.0" text-anchor="end" font-size="10" fill="#8b949e">2.1</text><line x1="40" x2="566" y1="144.0" y2="144.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="148.0" text-anchor="end" font-size="10" fill="#8b949e">4.1</text><line x1="40" x2="566" y1="106.0" y2="106.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="110.0" text-anchor="end" font-size="10" fill="#8b949e">6.2</text><line x1="40" x2="566" y1="68.0" y2="68.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="72.0" text-anchor="end" font-size="10" fill="#8b949e">8.3</text><line x1="40" x2="566" y1="30.0" y2="30.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="34.0" text-anchor="end" font-size="10" fill="#8b949e">10.3</text>
+      <polyline points="40.0,194.6 87.8,188.0 135.6,178.7 183.5,169.3 231.3,160.4 279.1,151.4 326.9,142.5 374.7,133.1 422.5,124.3 470.4,116.0 518.2,107.1 566.0,97.4" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.6" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="188.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="178.7" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="169.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="160.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="151.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="142.5" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="133.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="124.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="116.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="107.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="97.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/>
+      <polyline points="40.0,194.4 87.8,184.5 135.6,176.2 183.5,164.9 231.3,156.5 279.1,152.1 326.9,137.7 374.7,120.4 422.5,122.6 470.4,151.4 518.2,114.4 566.0,54.8" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="184.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="176.2" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="164.9" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="156.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="152.1" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="137.7" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="120.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="122.6" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="151.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="114.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="54.8" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/>
+      <text x="40.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1-1.5</text><text x="40.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=178</text><text x="87.8" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1.5-2</text><text x="87.8" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=485</text><text x="135.6" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2-2.5</text><text x="135.6" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=432</text><text x="183.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2.5-3</text><text x="183.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=475</text><text x="231.3" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3-3.5</text><text x="231.3" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=581</text><text x="279.1" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3.5-4</text><text x="279.1" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=492</text><text x="326.9" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4-4.5</text><text x="326.9" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=276</text><text x="374.7" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4.5-5</text><text x="374.7" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=106</text><text x="422.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5-5.5</text><text x="422.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=36</text><text x="470.4" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5.5-6</text><text x="470.4" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=19</text><text x="518.2" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6-6.5</text><text x="518.2" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=4</text><text x="566.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6.5+</text><text x="566.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=1</text>
+      <text x="290.0" y="276" text-anchor="middle" font-size="11" fill="#8b949e">Predicted points bucket</text>
+      <text x="14" y="125.0" text-anchor="middle" font-size="11" fill="#8b949e" transform="rotate(-90 14 125.0)">Mean points</text>
+    </svg>
+    <p style="font-size:11px;color:#8b949e;text-align:center;margin-top:6px">3,085 played-player rows from 2026/2027 GW3-GW12; the same sample used for overall FPL-points evaluation.</p>
+  </div>
+</div>
+</div></div></div></section>
+</main>
 <template id="desktop-tmpl">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{
   background:#0d1117;color:#c9d1d9;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-  display:flex;justify-content:center;padding:20px 10px;
 }
-.container{width:100%;max-width:1100px;min-width:0}
+.container{width:100%;max-width:1100px;min-width:0;margin:0 auto;padding:20px 10px}
 header{text-align:center;margin-bottom:18px}
 h1{font-size:22px;font-weight:700;color:#e6edf3;margin-bottom:4px}
 .subtitle{font-size:13px;color:#8b949e}
@@ -79,12 +319,6 @@ h1{font-size:22px;font-weight:700;color:#e6edf3;margin-bottom:4px}
 .method-body strong{color:#c9d1d9}
 .method-body ul{margin:4px 0 8px 18px}
 .method-body li{margin-bottom:3px}
-/* The review and metrics column sits beside the ridge plot on desktop. */
-.side-col{
-  display:flex;flex-direction:column;align-items:stretch;
-  flex:0 0 340px;min-width:0;margin-left:18px;
-}
-.side-col > div[style]{max-width:100% !important;margin-left:0 !important;margin-right:0 !important;overflow-x:auto}
 </style>
 <div class="container">
   <header>
@@ -138,148 +372,6 @@ h1{font-size:22px;font-weight:700;color:#e6edf3;margin-bottom:4px}
   </div>
 </div>
 <div class="tooltip" id="tooltip"></div>
-
-<div class="side-col">
-
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">
-    GW12 Top 10 &mdash; Predicted vs Actual</h3>
-  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px">
-    Last week&rsquo;s highest projected players and what they returned</p>
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:50%"><col style="width:13%"><col style="width:15%"><col style="width:22%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca">
-      <th style="padding:8px 12px;text-align:left">Player</th>
-      <th style="padding:8px;text-align:right">Min</th>
-      <th style="padding:8px;text-align:right">Pred</th>
-      <th style="padding:8px;text-align:right">Actual<br><span style="font-size:9px;font-weight:400">(+/-)</span></th>
-    </tr></thead>
-    <tbody><tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Maxim De Cuyper<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.2</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-3.2</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Mohamed Belloumi<br><span style="color:#777;font-size:10px;margin-left:14px">Hull City</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">83</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">3</span><br><span style="color:#f85149;font-size:10px">-2.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Jayden Bogle<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">5</span><br><span style="color:#f85149;font-size:10px">-0.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Bruno Fernandes<br><span style="color:#777;font-size:10px;margin-left:14px">Manchester United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">4</span><br><span style="color:#f85149;font-size:10px">-0.9</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>James Justin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d29922;margin-right:7px"></span>Dominic Calvert-Lewin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">76</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">7</span><br><span style="color:#3fb950;font-size:10px">+2.2</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Pascal Groß<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-2.8</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Morgan Gibbs-White<br><span style="color:#777;font-size:10px;margin-left:14px">Nottingham Forest</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.7</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">13</span><br><span style="color:#3fb950;font-size:10px">+8.3</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Julio Enciso<br><span style="color:#777;font-size:10px;margin-left:14px">Ipswich Town</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.4</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Tarik Muharemović<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">8</span><br><span style="color:#3fb950;font-size:10px">+3.4</span></td></tr>
-</tbody>
-    <tfoot><tr style="background:#16213e;color:#7fdbca;font-weight:600"><td style="padding:7px 12px" colspan="2">Mean</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">4.9</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">5.6</td></tr></tfoot>
-  </table>
-  <p style="color:#ccc;text-align:center;margin:10px 0 0;font-size:12px">MAE, all predicted players with 1+ min: <span style="color:#7fdbca;font-weight:600">GW12 2.00</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.03</span> <span style="color:#777">(GW1&ndash;12)</span></p><p style="color:#777;text-align:center;margin:2px 0 0;font-size:10px">Graded on the projections published before each deadline, bonus included (307 players)</p><p style="color:#ccc;text-align:center;margin:8px 0 0;font-size:12px">fplbench-style MAE, players owned by 1%+ incl. non-starters: <span style="color:#7fdbca;font-weight:600">GW12 2.03</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.19</span></p>
-</div>
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-
-<div style="margin:18px 0 0;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px">
-  <h3 style="color:#e0e0e0;text-align:center;margin:0 0 8px;font-size:14px;font-weight:600">Evaluation &amp; Training Samples</h3>
-  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0 0 7px"><strong>Held-out evaluation:</strong> fit on 67,277 player-match appearances (4,600 team-sides), 2020/2021 GW1 through 2026/2027 GW2. Scored on 3,085 players who appeared in 2026/2027 GW3-GW12 (200 team-sides). The holdout outcomes were never available to the evaluation fit.</p>
-  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0"><strong>Final 2026/2027 GW13 forecast:</strong> refit on all 70,362 appearances (4,800 team-sides), 2020/2021 GW1 through 2026/2027 GW12. Predictions cover 453 current players across 10 fixtures.</p>
-</div>
-
-<div style="margin:18px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Sub-Models (Holdout Test Set)</h3>
-
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px;text-align:left">Model</th><th style="padding:8px;text-align:left">Test metric</th><th style="padding:8px;text-align:right;white-space:nowrap">Train &rarr; test</th></tr></thead>
-    <tbody><tr><td style="padding:6px 8px">Minutes</td><td style="padding:6px 8px">Huber Loss<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">121.1320</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">played apps</span></td></tr>
-<tr><td style="padding:6px 8px">Goals</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3600</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-<tr><td style="padding:6px 8px">Assists</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3741</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-<tr><td style="padding:6px 8px">DefCon</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">2.2514</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">49,939 &rarr; 2,521</span><br><span style="color:#666;font-size:10px">DEF/MID apps</span></td></tr>
-<tr><td style="padding:6px 8px">Saves</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.4213</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,651 &rarr; 202</span><br><span style="color:#666;font-size:10px">goalkeeper apps</span></td></tr>
-<tr><td style="padding:6px 8px">Clean Sheet</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.2116</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,600 &rarr; 200</span><br><span style="color:#666;font-size:10px">team-sides</span></td></tr>
-<tr><td style="padding:6px 8px">Bonus</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3460</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-</tbody>
-  </table>
-</div>
-
-<div style="margin:18px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Overall FPL Points (Holdout Test Set)</h3>
-<p style="color:#777;text-align:center;margin:-4px 0 9px;font-size:11px;line-height:1.4">Same 3,085 played-player rows from 2026/2027 GW3-GW12</p>
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:72%"><col style="width:28%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px 12px;text-align:left">Metric</th><th style="padding:8px 12px;text-align:right">Test</th></tr></thead>
-    <tbody><tr><td style="padding:6px 12px">MAE (inc-bonus)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.9277</td></tr>
-<tr><td style="padding:6px 12px">Poisson Deviance</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.8207</td></tr>
-<tr><td style="padding:6px 12px">Spearman ρ (rank corr)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">0.4363</td></tr>
-</tbody>
-  </table>
-</div>
-
-<div style="margin:24px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:8px;font-size:14px;font-weight:600">Points Calibration: Predicted vs Actual by Bucket</h3>
-  <div style="background:#1a1a2e;border-radius:8px;padding:12px">
-    <svg viewBox="0 0 580 280" style="width:100%;height:auto;display:block" preserveAspectRatio="xMidYMid meet">
-      <line x1="180.0" x2="200.0" y1="11" y2="11" stroke="#58a6ff" stroke-width="2"/><circle cx="190.0" cy="11" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><text x="206.0" y="15" font-size="11" fill="#c9d1d9">Predicted (mean)</text><line x1="312.0" x2="332.0" y1="11" y2="11" stroke="#3fb950" stroke-width="2"/><circle cx="322.0" cy="11" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><text x="338.0" y="15" font-size="11" fill="#c9d1d9">Actual (mean)</text>
-      <line x1="40" x2="566" y1="220.0" y2="220.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="224.0" text-anchor="end" font-size="10" fill="#8b949e">0.0</text><line x1="40" x2="566" y1="182.0" y2="182.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="186.0" text-anchor="end" font-size="10" fill="#8b949e">2.1</text><line x1="40" x2="566" y1="144.0" y2="144.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="148.0" text-anchor="end" font-size="10" fill="#8b949e">4.1</text><line x1="40" x2="566" y1="106.0" y2="106.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="110.0" text-anchor="end" font-size="10" fill="#8b949e">6.2</text><line x1="40" x2="566" y1="68.0" y2="68.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="72.0" text-anchor="end" font-size="10" fill="#8b949e">8.3</text><line x1="40" x2="566" y1="30.0" y2="30.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="34.0" text-anchor="end" font-size="10" fill="#8b949e">10.3</text>
-      <polyline points="40.0,194.6 87.8,188.0 135.6,178.7 183.5,169.3 231.3,160.4 279.1,151.4 326.9,142.5 374.7,133.1 422.5,124.3 470.4,116.0 518.2,107.1 566.0,97.4" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.6" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="188.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="178.7" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="169.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="160.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="151.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="142.5" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="133.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="124.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="116.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="107.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="97.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/>
-      <polyline points="40.0,194.4 87.8,184.5 135.6,176.2 183.5,164.9 231.3,156.5 279.1,152.1 326.9,137.7 374.7,120.4 422.5,122.6 470.4,151.4 518.2,114.4 566.0,54.8" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="184.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="176.2" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="164.9" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="156.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="152.1" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="137.7" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="120.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="122.6" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="151.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="114.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="54.8" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/>
-      <text x="40.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1-1.5</text><text x="40.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=178</text><text x="87.8" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1.5-2</text><text x="87.8" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=485</text><text x="135.6" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2-2.5</text><text x="135.6" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=432</text><text x="183.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2.5-3</text><text x="183.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=475</text><text x="231.3" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3-3.5</text><text x="231.3" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=581</text><text x="279.1" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3.5-4</text><text x="279.1" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=492</text><text x="326.9" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4-4.5</text><text x="326.9" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=276</text><text x="374.7" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4.5-5</text><text x="374.7" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=106</text><text x="422.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5-5.5</text><text x="422.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=36</text><text x="470.4" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5.5-6</text><text x="470.4" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=19</text><text x="518.2" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6-6.5</text><text x="518.2" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=4</text><text x="566.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6.5+</text><text x="566.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=1</text>
-      <text x="290.0" y="276" text-anchor="middle" font-size="11" fill="#8b949e">Predicted points bucket</text>
-      <text x="14" y="125.0" text-anchor="middle" font-size="11" fill="#8b949e" transform="rotate(-90 14 125.0)">Mean points</text>
-    </svg>
-    <p style="font-size:11px;color:#8b949e;text-align:center;margin-top:6px">3,085 played-player rows from 2026/2027 GW3-GW12; the same sample used for overall FPL-points evaluation.</p>
-  </div>
-</div>
-</div>
-
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">GW13 Fixture Forecasts</h3>
-  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px;line-height:1.4">Expected score uses each team&rsquo;s mean model goals. CS is the team probability before player-minute risk.</p>
-  <div style="background:#1a1a2e;border-radius:8px;overflow:hidden">
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Coventry City</div><div style="font-size:10px;color:#8b949e">CS 27%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.70 &ndash; 1.30</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ipswich Town</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chelsea</div><div style="font-size:10px;color:#8b949e">CS 30%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.95 &ndash; 1.21</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Crystal Palace</div><div style="font-size:10px;color:#8b949e">CS 14%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hull City</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.16 &ndash; 1.40</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nottingham Forest</div><div style="font-size:10px;color:#8b949e">CS 31%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Liverpool</div><div style="font-size:10px;color:#8b949e">CS 38%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.80 &ndash; 0.98</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sunderland</div><div style="font-size:10px;color:#8b949e">CS 17%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester City</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.88 &ndash; 1.04</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Leeds United</div><div style="font-size:10px;color:#8b949e">CS 15%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bournemouth</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.55 &ndash; 1.37</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brighton and Hove Albion</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Newcastle United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.53 &ndash; 1.51</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brentford</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.04 &ndash; 1.58</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Arsenal</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Aston Villa</div><div style="font-size:10px;color:#8b949e">CS 32%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.62 &ndash; 1.14</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Everton</div><div style="font-size:10px;color:#8b949e">CS 20%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tottenham Hotspur</div><div style="font-size:10px;color:#8b949e">CS 37%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.69 &ndash; 0.99</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fulham</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
-</div></div>
-</div>
-</div>
 <script>
 const DATA = window.DATA;
 
@@ -506,13 +598,9 @@ window.addEventListener('resize', render);
 body{
   background:#0d1117;color:#c9d1d9;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-  padding:12px;-webkit-tap-highlight-color:transparent;
-  display:flex;justify-content:center;
+  -webkit-tap-highlight-color:transparent;
 }
-.page{width:100%;max-width:560px;min-width:0}
-.page > div[style]{width:100% !important;max-width:100% !important;overflow:hidden}
-.page table{table-layout:fixed}
-.page th,.page td{min-width:0;overflow-wrap:anywhere}
+.page{width:100%;max-width:560px;min-width:0;margin:0 auto;padding:12px}
 .header{text-align:center;margin-bottom:14px}
 .header h1{font-size:18px;font-weight:700;color:#e6edf3}
 .header p{font-size:12px;color:#8b949e;margin-top:2px}
@@ -601,89 +689,6 @@ body{
   <h1 id="title">FPL Points Distribution</h1>
   <p>Monte Carlo Simulation &middot; Tap card for details</p>
 </div>
-
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">
-    GW12 Top 10 &mdash; Predicted vs Actual</h3>
-  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px">
-    Last week&rsquo;s highest projected players and what they returned</p>
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:50%"><col style="width:13%"><col style="width:15%"><col style="width:22%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca">
-      <th style="padding:8px 12px;text-align:left">Player</th>
-      <th style="padding:8px;text-align:right">Min</th>
-      <th style="padding:8px;text-align:right">Pred</th>
-      <th style="padding:8px;text-align:right">Actual<br><span style="font-size:9px;font-weight:400">(+/-)</span></th>
-    </tr></thead>
-    <tbody><tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Maxim De Cuyper<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.2</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-3.2</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Mohamed Belloumi<br><span style="color:#777;font-size:10px;margin-left:14px">Hull City</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">83</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">3</span><br><span style="color:#f85149;font-size:10px">-2.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Jayden Bogle<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">5.1</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">5</span><br><span style="color:#f85149;font-size:10px">-0.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Bruno Fernandes<br><span style="color:#777;font-size:10px;margin-left:14px">Manchester United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">4</span><br><span style="color:#f85149;font-size:10px">-0.9</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>James Justin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.9</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.1</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#d29922;margin-right:7px"></span>Dominic Calvert-Lewin<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">76</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">7</span><br><span style="color:#3fb950;font-size:10px">+2.2</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Pascal Groß<br><span style="color:#777;font-size:10px;margin-left:14px">Brighton and Hove Albion</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.8</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#f85149;font-weight:600">2</span><br><span style="color:#f85149;font-size:10px">-2.8</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Morgan Gibbs-White<br><span style="color:#777;font-size:10px;margin-left:14px">Nottingham Forest</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.7</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">13</span><br><span style="color:#3fb950;font-size:10px">+8.3</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#58a6ff;margin-right:7px"></span>Julio Enciso<br><span style="color:#777;font-size:10px;margin-left:14px">Ipswich Town</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">6</span><br><span style="color:#3fb950;font-size:10px">+1.4</span></td></tr>
-<tr><td style="padding:6px 12px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fb950;margin-right:7px"></span>Tarik Muharemović<br><span style="color:#777;font-size:10px;margin-left:14px">Leeds United</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums">90</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;color:#999">4.6</td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="color:#3fb950;font-weight:600">8</span><br><span style="color:#3fb950;font-size:10px">+3.4</span></td></tr>
-</tbody>
-    <tfoot><tr style="background:#16213e;color:#7fdbca;font-weight:600"><td style="padding:7px 12px" colspan="2">Mean</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">4.9</td><td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums">5.6</td></tr></tfoot>
-  </table>
-  <p style="color:#ccc;text-align:center;margin:10px 0 0;font-size:12px">MAE, all predicted players with 1+ min: <span style="color:#7fdbca;font-weight:600">GW12 2.00</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.03</span> <span style="color:#777">(GW1&ndash;12)</span></p><p style="color:#777;text-align:center;margin:2px 0 0;font-size:10px">Graded on the projections published before each deadline, bonus included (307 players)</p><p style="color:#ccc;text-align:center;margin:8px 0 0;font-size:12px">fplbench-style MAE, players owned by 1%+ incl. non-starters: <span style="color:#7fdbca;font-weight:600">GW12 2.03</span> &middot; <span style="color:#7fdbca;font-weight:600">season avg 2.19</span></p>
-</div>
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-
-<div style="margin:18px 0 0;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px 14px">
-  <h3 style="color:#e0e0e0;text-align:center;margin:0 0 8px;font-size:14px;font-weight:600">Evaluation &amp; Training Samples</h3>
-  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0 0 7px"><strong>Held-out evaluation:</strong> fit on 67,277 player-match appearances (4,600 team-sides), 2020/2021 GW1 through 2026/2027 GW2. Scored on 3,085 players who appeared in 2026/2027 GW3-GW12 (200 team-sides). The holdout outcomes were never available to the evaluation fit.</p>
-  <p style="font-size:11px;line-height:1.55;color:#8b949e;margin:0"><strong>Final 2026/2027 GW13 forecast:</strong> refit on all 70,362 appearances (4,800 team-sides), 2020/2021 GW1 through 2026/2027 GW12. Predictions cover 453 current players across 10 fixtures.</p>
-</div>
-
-<div style="margin:18px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Sub-Models (Holdout Test Set)</h3>
-
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px;text-align:left">Model</th><th style="padding:8px;text-align:left">Test metric</th><th style="padding:8px;text-align:right;white-space:nowrap">Train &rarr; test</th></tr></thead>
-    <tbody><tr><td style="padding:6px 8px">Minutes</td><td style="padding:6px 8px">Huber Loss<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">121.1320</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">played apps</span></td></tr>
-<tr><td style="padding:6px 8px">Goals</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3600</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-<tr><td style="padding:6px 8px">Assists</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3741</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-<tr><td style="padding:6px 8px">DefCon</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">2.2514</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">49,939 &rarr; 2,521</span><br><span style="color:#666;font-size:10px">DEF/MID apps</span></td></tr>
-<tr><td style="padding:6px 8px">Saves</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.4213</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,651 &rarr; 202</span><br><span style="color:#666;font-size:10px">goalkeeper apps</span></td></tr>
-<tr><td style="padding:6px 8px">Clean Sheet</td><td style="padding:6px 8px">Poisson Dev<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">1.2116</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">4,600 &rarr; 200</span><br><span style="color:#666;font-size:10px">team-sides</span></td></tr>
-<tr><td style="padding:6px 8px">Bonus</td><td style="padding:6px 8px">MAE<br><span style="color:#e6edf3;font-weight:600;font-variant-numeric:tabular-nums">0.3460</span></td><td style="padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums"><span style="white-space:nowrap">67,277 &rarr; 3,085</span><br><span style="color:#666;font-size:10px">player apps</span></td></tr>
-</tbody>
-  </table>
-</div>
-
-<div style="margin:18px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:10px;font-size:14px;font-weight:600">Overall FPL Points (Holdout Test Set)</h3>
-<p style="color:#777;text-align:center;margin:-4px 0 9px;font-size:11px;line-height:1.4">Same 3,085 played-player rows from 2026/2027 GW3-GW12</p>
-  <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:#ccc;background:#1a1a2e;border-radius:8px;overflow:hidden">
-    <colgroup><col style="width:72%"><col style="width:28%"></colgroup>
-    <thead><tr style="background:#16213e;color:#7fdbca"><th style="padding:8px 12px;text-align:left">Metric</th><th style="padding:8px 12px;text-align:right">Test</th></tr></thead>
-    <tbody><tr><td style="padding:6px 12px">MAE (inc-bonus)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.9277</td></tr>
-<tr><td style="padding:6px 12px">Poisson Deviance</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">1.8207</td></tr>
-<tr><td style="padding:6px 12px">Spearman ρ (rank corr)</td><td style="padding:6px 12px;text-align:right;font-variant-numeric:tabular-nums">0.4363</td></tr>
-</tbody>
-  </table>
-</div>
-
-<div style="margin:24px 0 0">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:8px;font-size:14px;font-weight:600">Points Calibration: Predicted vs Actual by Bucket</h3>
-  <div style="background:#1a1a2e;border-radius:8px;padding:12px">
-    <svg viewBox="0 0 580 280" style="width:100%;height:auto;display:block" preserveAspectRatio="xMidYMid meet">
-      <line x1="180.0" x2="200.0" y1="11" y2="11" stroke="#58a6ff" stroke-width="2"/><circle cx="190.0" cy="11" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><text x="206.0" y="15" font-size="11" fill="#c9d1d9">Predicted (mean)</text><line x1="312.0" x2="332.0" y1="11" y2="11" stroke="#3fb950" stroke-width="2"/><circle cx="322.0" cy="11" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><text x="338.0" y="15" font-size="11" fill="#c9d1d9">Actual (mean)</text>
-      <line x1="40" x2="566" y1="220.0" y2="220.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="224.0" text-anchor="end" font-size="10" fill="#8b949e">0.0</text><line x1="40" x2="566" y1="182.0" y2="182.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="186.0" text-anchor="end" font-size="10" fill="#8b949e">2.1</text><line x1="40" x2="566" y1="144.0" y2="144.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="148.0" text-anchor="end" font-size="10" fill="#8b949e">4.1</text><line x1="40" x2="566" y1="106.0" y2="106.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="110.0" text-anchor="end" font-size="10" fill="#8b949e">6.2</text><line x1="40" x2="566" y1="68.0" y2="68.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="72.0" text-anchor="end" font-size="10" fill="#8b949e">8.3</text><line x1="40" x2="566" y1="30.0" y2="30.0" stroke="#21262d" stroke-dasharray="2,3"/><text x="34" y="34.0" text-anchor="end" font-size="10" fill="#8b949e">10.3</text>
-      <polyline points="40.0,194.6 87.8,188.0 135.6,178.7 183.5,169.3 231.3,160.4 279.1,151.4 326.9,142.5 374.7,133.1 422.5,124.3 470.4,116.0 518.2,107.1 566.0,97.4" fill="none" stroke="#58a6ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.6" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="188.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="178.7" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="169.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="160.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="151.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="142.5" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="133.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="124.3" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="116.0" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="107.1" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="97.4" r="3.5" fill="#58a6ff" stroke="#1a1a2e" stroke-width="1"/>
-      <polyline points="40.0,194.4 87.8,184.5 135.6,176.2 183.5,164.9 231.3,156.5 279.1,152.1 326.9,137.7 374.7,120.4 422.5,122.6 470.4,151.4 518.2,114.4 566.0,54.8" fill="none" stroke="#3fb950" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="40.0" cy="194.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="87.8" cy="184.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="135.6" cy="176.2" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="183.5" cy="164.9" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="231.3" cy="156.5" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="279.1" cy="152.1" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="326.9" cy="137.7" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="374.7" cy="120.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="422.5" cy="122.6" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="470.4" cy="151.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="518.2" cy="114.4" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/><circle cx="566.0" cy="54.8" r="3.5" fill="#3fb950" stroke="#1a1a2e" stroke-width="1"/>
-      <text x="40.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1-1.5</text><text x="40.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=178</text><text x="87.8" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">1.5-2</text><text x="87.8" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=485</text><text x="135.6" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2-2.5</text><text x="135.6" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=432</text><text x="183.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">2.5-3</text><text x="183.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=475</text><text x="231.3" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3-3.5</text><text x="231.3" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=581</text><text x="279.1" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">3.5-4</text><text x="279.1" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=492</text><text x="326.9" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4-4.5</text><text x="326.9" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=276</text><text x="374.7" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">4.5-5</text><text x="374.7" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=106</text><text x="422.5" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5-5.5</text><text x="422.5" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=36</text><text x="470.4" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">5.5-6</text><text x="470.4" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=19</text><text x="518.2" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6-6.5</text><text x="518.2" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=4</text><text x="566.0" y="236" text-anchor="middle" font-size="10" fill="#c9d1d9">6.5+</text><text x="566.0" y="250" text-anchor="middle" font-size="9" fill="#484f58">n=1</text>
-      <text x="290.0" y="276" text-anchor="middle" font-size="11" fill="#8b949e">Predicted points bucket</text>
-      <text x="14" y="125.0" text-anchor="middle" font-size="11" fill="#8b949e" transform="rotate(-90 14 125.0)">Mean points</text>
-    </svg>
-    <p style="font-size:11px;color:#8b949e;text-align:center;margin-top:6px">3,085 played-player rows from 2026/2027 GW3-GW12; the same sample used for overall FPL-points evaluation.</p>
-  </div>
-</div>
-</div>
 <div class="controls">
   <div class="pill active" data-pos="ALL">All</div>
   <div class="pill" data-pos="DEF">DEF</div>
@@ -701,62 +706,6 @@ body{
   </select>
 </div>
 <div class="cards" id="cards"></div>
-
-<div style="max-width:620px;margin:32px auto 16px;padding:0 16px">
-  <h3 style="color:#e0e0e0;text-align:center;margin-bottom:4px;font-size:14px;font-weight:600">GW13 Fixture Forecasts</h3>
-  <p style="color:#777;text-align:center;margin:0 0 10px;font-size:11px;line-height:1.4">Expected score uses each team&rsquo;s mean model goals. CS is the team probability before player-minute risk.</p>
-  <div style="background:#1a1a2e;border-radius:8px;overflow:hidden">
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Coventry City</div><div style="font-size:10px;color:#8b949e">CS 27%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.70 &ndash; 1.30</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ipswich Town</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chelsea</div><div style="font-size:10px;color:#8b949e">CS 30%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.95 &ndash; 1.21</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Crystal Palace</div><div style="font-size:10px;color:#8b949e">CS 14%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hull City</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.16 &ndash; 1.40</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nottingham Forest</div><div style="font-size:10px;color:#8b949e">CS 31%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Liverpool</div><div style="font-size:10px;color:#8b949e">CS 38%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.80 &ndash; 0.98</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sunderland</div><div style="font-size:10px;color:#8b949e">CS 17%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester City</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.88 &ndash; 1.04</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Leeds United</div><div style="font-size:10px;color:#8b949e">CS 15%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Bournemouth</div><div style="font-size:10px;color:#8b949e">CS 25%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.55 &ndash; 1.37</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brighton and Hove Albion</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Newcastle United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.53 &ndash; 1.51</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Manchester United</div><div style="font-size:10px;color:#8b949e">CS 22%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Brentford</div><div style="font-size:10px;color:#8b949e">CS 21%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.04 &ndash; 1.58</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Arsenal</div><div style="font-size:10px;color:#8b949e">CS 35%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Aston Villa</div><div style="font-size:10px;color:#8b949e">CS 32%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.62 &ndash; 1.14</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Everton</div><div style="font-size:10px;color:#8b949e">CS 20%</div></div>
-</div>
-<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #21262d">
-  <div style="min-width:0;text-align:right"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Tottenham Hotspur</div><div style="font-size:10px;color:#8b949e">CS 37%</div></div>
-  <div style="font-size:15px;font-weight:700;color:#7fdbca;font-variant-numeric:tabular-nums;white-space:nowrap">1.69 &ndash; 0.99</div>
-  <div style="min-width:0"><div style="font-size:12px;color:#c9d1d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fulham</div><div style="font-size:10px;color:#8b949e">CS 18%</div></div>
-</div></div>
-</div>
 </div>
 <script>
 const DATA = window.DATA;
@@ -920,9 +869,30 @@ function activate(id) {
     s.textContent = old.textContent;
     old.parentNode.replaceChild(s, old);
   });
-  document.body.appendChild(frag);
+  document.getElementById('tab-players').appendChild(frag);
 }
 activate(window.matchMedia('(max-width: 768px)').matches ? 'mobile-tmpl' : 'desktop-tmpl');
+
+// Tabs: a panel with nothing in it says so instead of showing a blank page.
+document.querySelectorAll('.panel').forEach(p => {
+  if (p.id !== 'tab-players' && !p.textContent.trim()) {
+    p.insertAdjacentHTML('beforeend', '<p class="empty">Nothing to show this week.</p>');
+  }
+});
+function showTab(name) {
+  if (!document.getElementById('tab-' + name)) name = 'players';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => { p.hidden = p.id !== 'tab-' + name; });
+  // The ridge plot sizes itself to its container, which is 0 wide while hidden.
+  if (name === 'players') window.dispatchEvent(new Event('resize'));
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  showTab(t.dataset.tab);
+  history.replaceState(null, '', t.dataset.tab === 'players' ? location.pathname : '#' + t.dataset.tab);
+  window.scrollTo(0, 0);
+}));
+if (location.hash) showTab(location.hash.slice(1));
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1) || 'players'));
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "26e558bbd69b401ebe8589b467173512"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

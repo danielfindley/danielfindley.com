@@ -606,6 +606,13 @@ var TEAM_COLS = {
   'against': { cols: [['xga','xGA'],['ga','GA'],['da','+/-'],['npxga','npxGA'],['npga','npGA'],['npda','+/-']], good: -1, sort: { key: 'xga', dir: 1 } }
 };
 
+// Short display names so long club names aren't cut off in narrow table columns
+var SHORT_TEAM = {
+  'Manchester City': 'Man City', 'Manchester United': 'Man Utd', 'Brighton & Hove Albion': 'Brighton',
+  'AFC Bournemouth': 'Bournemouth', 'Nottingham Forest': "Nott'm Forest", 'Tottenham Hotspur': 'Spurs',
+  'Newcastle United': 'Newcastle'
+};
+
 function fmtDiff(v, good) {
   var cls = Math.abs(v) < 0.005 ? '' : (v * good > 0 ? 'pos' : 'neg');
   return '<span class="' + cls + '">' + (v > 0 ? '+' : '') + v.toFixed(2) + '</span>';
@@ -627,7 +634,7 @@ function renderTeamTable(side) {
       var txt = (i % 3 === 2) ? fmtDiff(v, cfg.good) : (i % 3 === 0 ? v.toFixed(2) : v);
       return '<td' + (i === 3 ? ' class="grp-np"' : '') + '>' + txt + '</td>';
     }).join('');
-    return '<tr><td class="rk">' + (r + 1) + '</td><td class="tm" title="' + t.team + '">' + t.team + '</td>' + cells + '</tr>';
+    return '<tr><td class="rk">' + (r + 1) + '</td><td class="tm" title="' + t.team + '">' + (SHORT_TEAM[t.team] || t.team) + '</td>' + cells + '</tr>';
   }).join('');
   var table = document.querySelector('#team-' + side + ' table');
   table.innerHTML = head + '<tbody>' + body + '</tbody>';

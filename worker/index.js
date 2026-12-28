@@ -97,6 +97,58 @@ function estimateFreeTransfers(history, currentEvent) {
   return Math.max(1, Math.min(5, ft));
 }
 
+function computePickPrices(picks, bootstrap, transfers, history, picksGw) {
+  const elMap = new Map(
+    (Array.isArray(bootstrap?.elements) ? bootstrap.elements : []).map((e) => [Number(e.id), e])
+  );
+  const fhEvents = new Set(
+    (Array.isArray(history?.chips) ? history.chips : [])
+      .filter((c) => c.name === "freehit")
+      .map((c) => Number(c.event))
+  );
+  const sortedTransfers = (Array.isArray(transfers) ? transfers : [])
+    .filter((t) => Number(t.event || 0) <= picksGw && !fhEvents.has(Number(t.event || 0)))
+    .sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+
+  let sellingTotalTenths = 0;
+  let marketTotalTenths = 0;
+
+  const enriched = picks.map((p) => {
+    const fid = Number(p.element);
+    const el = elMap.get(fid);
+    const nowTenths = el ? Number(el.now_cost || 0) : 0;
+    const tr = sortedTransfers.find((t) => Number(t.element_in) === fid);
+    const buyTenths = tr
+      ? Number(tr.element_in_cost)
+      : (el ? Number(el.now_cost || 0) - Number(el.cost_change_start || 0) : nowTenths);
+    const sellTenths =
+      nowTenths > buyTenths
+        ? buyTenths + Math.floor((nowTenths - buyTenths) / 2)
+        : nowTenths;
+
+    sellingTotalTenths += sellTenths;
+    marketTotalTenths += nowTenths;
+
+    return {
+      fpl_id: fid,
+      slot: Number(p.position),
+      multiplier: Number(p.multiplier),
+      is_captain: Boolean(p.is_captain),
+      is_vice_captain: Boolean(p.is_vice_captain),
+      purchase_price: Math.round(buyTenths) / 10,
+      now_price: Math.round(nowTenths) / 10,
+      selling_price: Math.round(sellTenths) / 10,
+      acquired_gw: tr ? Number(tr.event) : 1,
+    };
+  });
+
+  return {
+    picks: enriched,
+    sellingValueTenths: sellingTotalTenths,
+    marketValueTenths: marketTotalTenths,
+  };
+}
+
 async function handleFplTeam(url) {
   const rawId = (url.searchParams.get("id") || "").trim();
   if (!/^\d{1,9}$/.test(rawId) || Number(rawId) < 1) {
@@ -105,10 +157,11 @@ async function handleFplTeam(url) {
   const entryId = Number(rawId);
 
   try {
-    const [bootstrap, entry, history] = await Promise.all([
+    const [bootstrap, entry, history, transfers] = await Promise.all([
       fetchFplJson("/bootstrap-static/", 300),
       fetchFplJson(`/entry/${entryId}/`, 120),
       fetchFplJson(`/entry/${entryId}/history/`, 120).catch(() => null),
+      fetchFplJson(`/entry/${entryId}/transfers/`, 120).catch(() => []),
     ]);
 
     const events = Array.isArray(bootstrap?.events) ? bootstrap.events : [];
@@ -136,9 +189,23 @@ async function handleFplTeam(url) {
       return jsonResponse({ error: `No picks found for Team ID ${entryId}.` }, 404);
     }
 
-    const eh = picksData.entry_history || {};
+    // If the latest completed GW used Free Hit, revert to the previous GW's squad for planning next GW
+    let effectivePicksData = picksData;
+    let effectivePicksGw = picksGw;
+    if (picksData.active_chip === "freehit" && picksGw > 1 && picksGw < nextEv) {
+      try {
+        const prev = await fetchFplJson(`/entry/${entryId}/event/${picksGw - 1}/picks/`, 120);
+        if (prev && Array.isArray(prev.picks)) {
+          effectivePicksData = prev;
+          effectivePicksGw = picksGw - 1;
+        }
+      } catch {}
+    }
+
+    const eh = effectivePicksData.entry_history || {};
     const bankTenths = eh.bank ?? entry.last_deadline_bank ?? 0;
     const valueTenths = eh.value ?? entry.last_deadline_value ?? 1000;
+    const priced = computePickPrices(effectivePicksData.picks, bootstrap, transfers, history, effectivePicksGw);
 
     return jsonResponse(
       {
@@ -147,19 +214,15 @@ async function handleFplTeam(url) {
         manager_name: [entry.player_first_name, entry.player_last_name].filter(Boolean).join(" ").trim(),
         overall_rank: entry.summary_overall_rank ?? null,
         overall_points: entry.summary_overall_points ?? null,
-        picks_gw: picksGw,
+        picks_gw: effectivePicksGw,
         next_gw: nextEv,
         bank: Math.round(Number(bankTenths)) / 10,
         squad_value: Math.round(Number(valueTenths)) / 10,
+        market_value: Math.round(priced.marketValueTenths) / 10,
+        selling_value: Math.round(priced.sellingValueTenths) / 10,
         estimated_ft: estimateFreeTransfers(history, picksGw),
         active_chip: picksData.active_chip || null,
-        picks: picksData.picks.map((p) => ({
-          fpl_id: Number(p.element),
-          slot: Number(p.position),
-          multiplier: Number(p.multiplier),
-          is_captain: Boolean(p.is_captain),
-          is_vice_captain: Boolean(p.is_vice_captain),
-        })),
+        picks: priced.picks,
       },
       200,
       { "Cache-Control": "public, max-age=60" }

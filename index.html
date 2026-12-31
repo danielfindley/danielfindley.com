@@ -4,10 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Daniel Findley</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="chatbot.css">
 </head>
-<body>
+<body class="home">
   <nav>
     <a href="/" class="nav-brand">danielfindley.com</a>
     <div class="nav-links">
@@ -28,50 +31,75 @@
 
   <main>
     <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-dot"></span>Data Scientist &middot; Milwaukee, WI</div>
       <h1>Daniel Findley</h1>
-      <p class="tagline">Data Scientist &middot; Milwaukee, WI</p>
-    </section>
-
-    <section class="bio">
-      <p>I am a data scientist based in Milwaukee.</p>
-    </section>
-
-    <section class="projects">
-      <h2>Resume</h2>
-      <a href="/resume.html" class="project-card">
-        <h3>View My Resume</h3>
-        <p>Education, experience, skills, and more.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
+      <p class="tagline">Data scientist building probabilistic sports models, applied ML systems, and interactive analytics tools.</p>
+      <div class="hero-actions">
+        <a href="/resume.html" class="btn-primary">View Resume <span>&rarr;</span></a>
+        <a href="/projects/distributions.html" class="btn-ghost">Latest FPL Projections</a>
+      </div>
     </section>
 
     <section class="projects">
-      <h2>Projects</h2>
-      <a href="/projects/distributions.html" class="project-card">
-        <h3>FPL Points Distribution</h3>
-        <p>Fantasy Premier League projections and points distribution analysis.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
-      <a href="/projects/five-week.html" class="project-card">
-        <h3>FPL 5-Gameweek Forecast</h3>
-        <p>Projected points for every player over the next five gameweeks, with playing-time risk and simulated distributions.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
-      <a href="/projects/draft-assistance.html" class="project-card">
-        <h3>Fantrax Assistance</h3>
-        <p>Live Fantrax PL board with current and prior-season points, ghost-point and expected metrics, roster status, sortable stats, and personal lists.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
-      <a href="/projects/pl_radar.html" class="project-card">
-        <h3>PL Player Radar</h3>
-        <p>Per-90 percentile radar charts for every PL outfield player &mdash; 2025/26.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
-      <a href="/projects/arena.html" class="project-card">
-        <h3>Wordle Arena (RL v LLM)</h3>
-        <p>Watch a reinforcement learning agent and an LLM battle it out at Wordle.</p>
-        <span class="arrow">&rarr;</span>
-      </a>
+      <div class="section-head">
+        <h2>Selected Projects</h2>
+      </div>
+      <div class="project-grid">
+        <a href="/projects/distributions.html" class="project-card featured">
+          <div class="card-top">
+            <span class="card-tag"><span class="tag-dot"></span>Flagship &middot; Neural + Monte Carlo</span>
+            <span class="arrow">&rarr;</span>
+          </div>
+          <div>
+            <h3>FPL Points Distribution</h3>
+            <p>Weekly Fantasy Premier League projections powered by sequence neural models, live Pinnacle &amp; goalscorer odds, and 20,000-draw match simulations &mdash; complete with Free Hit squad optimization and model architecture schematics.</p>
+          </div>
+        </a>
+
+        <a href="/projects/five-week.html" class="project-card">
+          <div class="card-top">
+            <span class="card-tag"><span class="tag-dot"></span>Planner &middot; Multi-GW</span>
+            <span class="arrow">&rarr;</span>
+          </div>
+          <div>
+            <h3>FPL 5-Gameweek Forecast</h3>
+            <p>Five-week horizon projections with playing-time risk, team lookup, drag-and-drop transfer planning, and Wildcard / Free Hit optimization.</p>
+          </div>
+        </a>
+
+        <a href="/projects/draft-assistance.html" class="project-card">
+          <div class="card-top">
+            <span class="card-tag"><span class="tag-dot green"></span>Fantasy &middot; Live Board</span>
+            <span class="arrow">&rarr;</span>
+          </div>
+          <div>
+            <h3>Fantrax Assistance</h3>
+            <p>Live Fantrax PL board combining current and prior-season scoring, ghost-point floors, FotMob expected metrics, roster status, and personal watchlists.</p>
+          </div>
+        </a>
+
+        <a href="/projects/pl_radar.html" class="project-card">
+          <div class="card-top">
+            <span class="card-tag"><span class="tag-dot amber"></span>Analytics &middot; Scouting</span>
+            <span class="arrow">&rarr;</span>
+          </div>
+          <div>
+            <h3>PL Player Radar</h3>
+            <p>Per-90 percentile radar charts and position-group comparisons for every Premier League outfield player.</p>
+          </div>
+        </a>
+
+        <a href="/projects/arena.html" class="project-card">
+          <div class="card-top">
+            <span class="card-tag"><span class="tag-dot purple"></span>AI &middot; Reinforcement Learning</span>
+            <span class="arrow">&rarr;</span>
+          </div>
+          <div>
+            <h3>Wordle Arena (RL v LLM)</h3>
+            <p>Watch a reinforcement learning agent and a large language model battle head-to-head at Wordle.</p>
+          </div>
+        </a>
+      </div>
     </section>
   </main>
 
